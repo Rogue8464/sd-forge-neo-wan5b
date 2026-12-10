@@ -1,0 +1,22 @@
+{
+  "ui.script_title": "Wan 2.2 5B (TI2V) Support",
+  "ui.accordion_title": "Wan 2.2 5B Settings (WAN_5B)",
+  "ui.description": "Automatically active when a **Wan 2.2 TI2V-5B** model (48-channel VAE / single model, no Refiner required) is loaded; does not affect native 14B Wan models.",
+  "ui.auto_align_res": "Auto-align resolution (prevents 48ch VAE decoding dimension errors)",
+  "ui.align_multiple": "Resolution alignment multiple (16 = VAE minimum, 32 = optimal DiT patch alignment)",
+  "ui.auto_shift": "Auto-apply official Wan 5B Shift ({shift})",
+  "ui.lock_first_frame": "Lock TI2V first frame (pin frame 0 for I2V without 14B channel concatenation)",
+  "log.registered_ok": "[sd-forge-wan5b] Successfully registered independent model class: WAN_5B (Wan 2.2 TI2V-5B)",
+  "log.registered_err": "[sd-forge-wan5b] Failed to register WAN_5B class: {error}",
+  "log.model_list_registered": "[sd-forge-wan5b] Registered WAN22_TI2V_5B in huggingface_guess.model_list",
+  "log.loading_vae48": "[sd-forge-wan5b] Loading 48-channel WanVAE48 for WAN_5B",
+  "log.engine_registered": "[sd-forge-wan5b] Registered Wan5B engine in backend.loader.possible_models",
+  "log.forward_hooked": "[sd-forge-wan5b] Hooked WanModel.forward for 48ch TI2V first-frame conditioning",
+  "log.res_aligned": "[sd-forge-wan5b] Auto-aligned resolution: {old_w}x{old_h} -> {new_w}x{new_h} (multiple={multiple})",
+  "log.ti2v_first_frame": "[Wan5B] TI2V First-Frame Replacement Conditioning",
+  "log.skip_default_shift": "[sd-forge-wan5b] Skipping default shift setup: {error}",
+  "err.no_start_image": "[sd-forge-wan5b] No start_image passed to Wan5B TI2V.",
+  "err.expected_48ch_dit": "[sd-forge-wan5b] Expected 48-channel Wan 5B DiT, got in_dim={in_dim}",
+  "err.resolution_not_divisible": "WAN_5B height ({height}) and width ({width}) must be divisible by {divisor} (32 recommended).",
+  "err.invalid_frames": "frames must be >= 1, got {frames}"
+}

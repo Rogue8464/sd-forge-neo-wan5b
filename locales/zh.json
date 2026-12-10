@@ -1,0 +1,22 @@
+{
+  "ui.script_title": "Wan 2.2 5B (TI2V) 支援",
+  "ui.accordion_title": "Wan 2.2 5B 專屬設定 (WAN_5B)",
+  "ui.description": "載入 **Wan 2.2 TI2V-5B**（48 通道 VAE / 單一模型無需 Refiner）時自動啟用；不影響原生 14B Wan 模型。",
+  "ui.auto_align_res": "自動對齊解析度 (避免 48ch VAE 解碼維度錯誤)",
+  "ui.align_multiple": "解析度對齊倍數 (16 = VAE 最低需求, 32 = DiT 最佳對齊)",
+  "ui.auto_shift": "自動套用 5B 官方建議 Shift ({shift})",
+  "ui.lock_first_frame": "TI2V 首幀替換鎖定 (圖生影片時固定第 0 幀，不使用 14B 通道拼接)",
+  "log.registered_ok": "[sd-forge-wan5b] 成功註冊獨立模型分類: WAN_5B (Wan 2.2 TI2V-5B)",
+  "log.registered_err": "[sd-forge-wan5b] 註冊 WAN_5B 分類時發生錯誤: {error}",
+  "log.model_list_registered": "[sd-forge-wan5b] 已將 WAN22_TI2V_5B 註冊至 huggingface_guess.model_list",
+  "log.loading_vae48": "[sd-forge-wan5b] 正在為 WAN_5B 載入 48 通道 WanVAE48",
+  "log.engine_registered": "[sd-forge-wan5b] 已將 Wan5B 引擎註冊至 backend.loader.possible_models",
+  "log.forward_hooked": "[sd-forge-wan5b] 已掛載 WanModel.forward 的 48 通道 TI2V 首幀條件注入",
+  "log.res_aligned": "[sd-forge-wan5b] 已自動對齊解析度: {old_w}x{old_h} -> {new_w}x{new_h} (對齊倍數={multiple})",
+  "log.ti2v_first_frame": "[Wan5B] 啟用 TI2V 首幀替換條件注入",
+  "log.skip_default_shift": "[sd-forge-wan5b] 略過預設 Shift 設定: {error}",
+  "err.no_start_image": "[sd-forge-wan5b] 未傳入 start_image 給 Wan5B TI2V。",
+  "err.expected_48ch_dit": "[sd-forge-wan5b] 預期為 48 通道 Wan 5B DiT，但收到 in_dim={in_dim}",
+  "err.resolution_not_divisible": "WAN_5B 的高度 ({height}) 與寬度 ({width}) 必須為 {divisor} 的倍數（建議 32 的倍數）。",
+  "err.invalid_frames": "幀數 (frames) 必須 >= 1，但收到 {frames}"
+}
