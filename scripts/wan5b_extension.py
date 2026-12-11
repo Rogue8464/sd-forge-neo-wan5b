@@ -15,7 +15,11 @@ from modules import scripts, shared
 from wan5b_core.architecture import WAN5BConfig
 from wan5b_core.i18n import t
 from wan5b_core.sampler_patch import register_wan5b_to_forge
-from wan5b_core.utils import align_resolution
+from wan5b_core.utils import (
+    VAE_SPATIAL_DOWNSAMPLE,
+    WAN5B_LATENT_CHANNELS,
+    align_resolution,
+)
 
 
 def _init_wan5b_extension() -> None:
@@ -58,10 +62,27 @@ class Wan5BExtensionScript(scripts.Script):
             )
         return [auto_align_res, align_multiple, auto_shift, lock_first_frame]
 
+    def before_process(self, p, auto_align_res, align_multiple, auto_shift, lock_first_frame):
+        sd_model = getattr(shared, "sd_model", None)
+        if not getattr(sd_model, "is_wan5b", False):
+            return
+
+        # Ensure Forge Neo creates 48ch, H//16 x W//16 latents for both T2V and I2V
+        # instead of 14B's default opt_f=8 (which causes 96 vs 48 I2V crashes and 4x oversized T2V decode).
+        if hasattr(p, "opt_f"):
+            p.opt_f = VAE_SPATIAL_DOWNSAMPLE
+        if hasattr(p, "opt_C"):
+            p.opt_C = WAN5B_LATENT_CHANNELS
+
     def process(self, p, auto_align_res, align_multiple, auto_shift, lock_first_frame):
         sd_model = getattr(shared, "sd_model", None)
         if not getattr(sd_model, "is_wan5b", False):
             return
+
+        if hasattr(p, "opt_f"):
+            p.opt_f = VAE_SPATIAL_DOWNSAMPLE
+        if hasattr(p, "opt_C"):
+            p.opt_C = WAN5B_LATENT_CHANNELS
 
         from backend.args import dynamic_args
 

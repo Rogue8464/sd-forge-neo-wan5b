@@ -36,6 +36,7 @@ from wan5b_core.i18n import (
     t,
 )
 from wan5b_core.sampler_patch import (
+    align_noise_to_latent,
     apply_ti2v_first_frame_conditioning,
     build_ti2v_per_frame_timestep,
 )
@@ -207,6 +208,18 @@ class TestUtilsAndTI2VConditioning:
         assert per_frame_ts.shape == (2, 5)
         assert torch.allclose(per_frame_ts[:, 0], torch.zeros(2))
         assert torch.allclose(per_frame_ts[:, 1:], torch.full((2, 4), 500.0))
+
+    def test_align_noise_to_latent_fixes_opt_f_mismatch(self):
+        # Simulates Forge Neo opt_f=8 noise [1, 48, 5, 64, 96] vs Wan5B init_latent [1, 48, 5, 32, 48]
+        oversized_noise = torch.randn(1, 48, 5, 64, 96)
+        init_latent = torch.zeros(1, 48, 5, 32, 48)
+        aligned = align_noise_to_latent(oversized_noise, init_latent)
+        assert aligned.shape == init_latent.shape
+        assert torch.equal(aligned, oversized_noise[:, :, :5, :32, :48])
+
+        # Exact match returns the same tensor object without copying
+        matching_noise = torch.randn(1, 48, 5, 32, 48)
+        assert align_noise_to_latent(matching_noise, init_latent) is matching_noise
 
 
 class TestI18nAndPreload:
