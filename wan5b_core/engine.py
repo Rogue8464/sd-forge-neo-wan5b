@@ -119,6 +119,8 @@ def build_wan5b_engine_class(wan5b_guess_cls: type) -> type:
             super().__init__(estimated_config, huggingface_components)
             self.is_wan5b = True
             self.latent_channels = WAN5B_LATENT_CHANNELS
+            self.opt_C = WAN5B_LATENT_CHANNELS
+            self.opt_f = VAE_SPATIAL_DOWNSAMPLE
             self.ti2v_first_frame_latent: torch.Tensor | None = None
             self.ti2v_noise_mask: torch.Tensor | None = None
 
@@ -161,6 +163,8 @@ def build_wan5b_engine_class(wan5b_guess_cls: type) -> type:
             start_image = self.start_image.movedim(1, -1)  # [B_img, H, W, 3]
             latent_temp = self.forge_objects.vae.encode(start_image[:, :, :, :3])
             latent_temp = self.forge_objects.vae.first_stage_model.process_in(latent_temp)
+            if latent_temp.ndim == 4:
+                latent_temp = latent_temp.unsqueeze(2)
 
             t_total = latent_shape[2]
             t_start = min(latent_temp.shape[2], t_total)

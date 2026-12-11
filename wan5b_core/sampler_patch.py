@@ -100,6 +100,20 @@ def build_ti2v_per_frame_timestep(
     return t_expanded * frame_mask
 
 
+def align_noise_to_latent(noise: torch.Tensor, latent: torch.Tensor) -> torch.Tensor:
+    """Align random noise tensor shape to `latent.shape` when Forge's `opt_f=8` oversizes noise.
+
+    Slicing an oversized i.i.d. N(0, 1) tensor preserves both unit-variance Gaussian statistics
+    and seed reproducibility.
+    """
+    if noise.shape == latent.shape:
+        return noise
+    if noise.ndim == latent.ndim and all(n >= l for n, l in zip(noise.shape, latent.shape)):
+        slices = tuple(slice(0, s) for s in latent.shape)
+        return noise[slices].contiguous()
+    return torch.randn(latent.shape, device=noise.device, dtype=noise.dtype)
+
+
 def _patch_model_list() -> type:
     from huggingface_guess import model_list
 
@@ -235,10 +249,43 @@ def _patch_wan_model_forward() -> None:
     logger.info(t("log.forward_hooked"))
 
 
+def _patch_kdiffusion_sample_img2img() -> None:
+    try:
+        from modules.sd_samplers_kdiffusion import KDiffusionSampler
+    except Exception:
+        return
+
+    if is_patched(KDiffusionSampler.sample_img2img):
+        return
+
+    orig_sample_img2img = KDiffusionSampler.sample_img2img
+
+    @wraps(orig_sample_img2img)
+    def _wan5b_sample_img2img(self, p, x, noise, conditioning, unconditional_conditioning, steps=None, image_conditioning=None):
+        sd_model = getattr(p, "sd_model", None)
+        if getattr(sd_model, "is_wan5b", False) and isinstance(x, torch.Tensor) and isinstance(noise, torch.Tensor):
+            if noise.shape != x.shape:
+                noise = align_noise_to_latent(noise, x)
+        return orig_sample_img2img(
+            self,
+            p,
+            x,
+            noise,
+            conditioning,
+            unconditional_conditioning,
+            steps=steps,
+            image_conditioning=image_conditioning,
+        )
+
+    mark_patched(_wan5b_sample_img2img)
+    KDiffusionSampler.sample_img2img = _wan5b_sample_img2img
+
+
 def register_wan5b_to_forge() -> dict[str, Any]:
     """Idempotently register the independent `WAN_5B` pipeline into Forge Neo."""
     wan5b_guess_cls = _patch_model_list()
     _patch_dynamic_args()
     _patch_loader(wan5b_guess_cls)
     _patch_wan_model_forward()
+    _patch_kdiffusion_sample_img2img()
     return {"guess_cls": wan5b_guess_cls}
