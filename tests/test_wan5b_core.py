@@ -221,6 +221,18 @@ class TestUtilsAndTI2VConditioning:
         matching_noise = torch.randn(1, 48, 5, 32, 48)
         assert align_noise_to_latent(matching_noise, init_latent) is matching_noise
 
+    def test_post_sampling_first_frame_lock_preserves_generated_frames(self):
+        # Simulates K-Diffusion returning untouched noise at frame 0 and denoised content at frames 1..4
+        sampled = torch.randn(1, 48, 5, 4, 4)
+        clean_first_frame = torch.zeros(1, 48, 5, 4, 4)
+        clean_first_frame[:, :, 0:1] = 2.25
+        noise_mask = torch.ones(1, 1, 5, 4, 4)
+        noise_mask[:, :, 0:1] = 0.0
+
+        locked = apply_ti2v_first_frame_conditioning(sampled, clean_first_frame, noise_mask=noise_mask)
+        assert torch.allclose(locked[:, :, 0:1], clean_first_frame[:, :, 0:1])
+        assert torch.equal(locked[:, :, 1:], sampled[:, :, 1:])
+
 
 class TestI18nAndPreload:
     def test_locale_key_parity(self):

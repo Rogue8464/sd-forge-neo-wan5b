@@ -74,6 +74,13 @@ class Wan5BExtensionScript(scripts.Script):
         if hasattr(p, "opt_C"):
             p.opt_C = WAN5B_LATENT_CHANNELS
 
+        # Clear any stale I2V first-frame reference when running pure T2V (txt2img)
+        if not getattr(p, "init_images", None):
+            from backend.args import dynamic_args
+
+            dynamic_args.wan5b_first_frame_latent = None
+            dynamic_args.wan5b_noise_mask = None
+
     def process(self, p, auto_align_res, align_multiple, auto_shift, lock_first_frame):
         sd_model = getattr(shared, "sd_model", None)
         if not getattr(sd_model, "is_wan5b", False):
