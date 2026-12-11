@@ -262,11 +262,14 @@ def _patch_kdiffusion_sample_img2img() -> None:
 
     @wraps(orig_sample_img2img)
     def _wan5b_sample_img2img(self, p, x, noise, conditioning, unconditional_conditioning, steps=None, image_conditioning=None):
+        from backend.args import dynamic_args
+
         sd_model = getattr(p, "sd_model", None)
-        if getattr(sd_model, "is_wan5b", False) and isinstance(x, torch.Tensor) and isinstance(noise, torch.Tensor):
+        is_wan5b = getattr(sd_model, "is_wan5b", False)
+        if is_wan5b and isinstance(x, torch.Tensor) and isinstance(noise, torch.Tensor):
             if noise.shape != x.shape:
                 noise = align_noise_to_latent(noise, x)
-        return orig_sample_img2img(
+        samples = orig_sample_img2img(
             self,
             p,
             x,
@@ -276,6 +279,20 @@ def _patch_kdiffusion_sample_img2img() -> None:
             steps=steps,
             image_conditioning=image_conditioning,
         )
+        # K-Diffusion does not apply noise_mask to frame 0 of the sampler state, so frame 0
+        # remains untouched noise unless locked back to the clean first-frame latent before VAE decode.
+        if (
+            is_wan5b
+            and isinstance(samples, torch.Tensor)
+            and getattr(dynamic_args, "wan5b_lock_first_frame", True)
+            and getattr(dynamic_args, "wan5b_first_frame_latent", None) is not None
+        ):
+            samples = apply_ti2v_first_frame_conditioning(
+                samples,
+                dynamic_args.wan5b_first_frame_latent,
+                noise_mask=getattr(dynamic_args, "wan5b_noise_mask", None),
+            )
+        return samples
 
     mark_patched(_wan5b_sample_img2img)
     KDiffusionSampler.sample_img2img = _wan5b_sample_img2img
