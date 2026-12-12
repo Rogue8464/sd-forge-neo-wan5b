@@ -113,4 +113,4 @@ class Wan5BExtensionScript(scripts.Script):
                 p.height = new_h
 
         if auto_shift and hasattr(sd_model, "set_shift"):
-            sd_model.set_shift(WAN5BConfig.sample_shift)
+            sd_model.set_shift(WAN5BConfig.sample_shift, width=p.width, height=p.height)

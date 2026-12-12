@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import logging
 from functools import wraps
 from typing import Any
@@ -97,10 +98,28 @@ def configure_wan5b_vae_patcher(vae: Any) -> None:
         vae.decode_tiled_3d = _wan5b_decode_tiled_3d
 
 
+def call_engine_set_shift(
+    engine: Any,
+    base_cls: type,
+    shift: float,
+    width: int | None = None,
+    height: int | None = None,
+) -> float | None:
+    """Invoke `base_cls.set_shift` compatibly across both old `(shift)` and new `(shift, width, height)` Forge Neo APIs."""
+    params = inspect.signature(base_cls.set_shift).parameters
+    if "width" in params and "height" in params:
+        w = 1280 if width is None else int(width)
+        h = 704 if height is None else int(height)
+        return base_cls.set_shift(engine, shift, w, h)
+    return base_cls.set_shift(engine, shift)
+
+
 def build_wan5b_engine_class(wan5b_guess_cls: type) -> type:
     """Create the `Wan5B` ForgeDiffusionEngine class bound to `wan5b_guess_cls`."""
     from backend import memory_management
     from backend.args import dynamic_args
+    from backend.diffusion_engine import wan as wan_engine_module
+    from backend.diffusion_engine.base import ForgeDiffusionEngine
     from backend.diffusion_engine.wan import Wan
 
     class Wan5B(Wan):
@@ -116,6 +135,11 @@ def build_wan5b_engine_class(wan5b_guess_cls: type) -> type:
         matched_guesses = [wan5b_guess_cls]
 
         def __init__(self, estimated_config: Any, huggingface_components: dict[str, Any]):
+            # Clear any stale 14B refiner_shift before Wan.__init__ runs, since 5B is a single model
+            # and upstream Wan.__init__ calls super().set_shift(refiner_shift) without width/height.
+            if hasattr(wan_engine_module, "refiner_shift"):
+                wan_engine_module.refiner_shift = None
+
             super().__init__(estimated_config, huggingface_components)
             self.is_wan5b = True
             self.latent_channels = WAN5B_LATENT_CHANNELS
@@ -134,9 +158,21 @@ def build_wan5b_engine_class(wan5b_guess_cls: type) -> type:
             # Default shift for Wan 2.2 TI2V-5B is 5.0 unless user explicitly overrides.
             if getattr(self, "use_shift", False):
                 try:
-                    super().set_shift(WAN5BConfig.sample_shift)
+                    self.set_shift(WAN5BConfig.sample_shift)
                 except Exception as exc:
                     logger.debug(t("log.skip_default_shift", error=exc))
+
+        def set_shift(
+            self,
+            shift: float,
+            width: int | None = None,
+            height: int | None = None,
+            *args,
+            **kwargs,
+        ) -> float | None:
+            # Call ForgeDiffusionEngine.set_shift directly to bypass upstream Wan.set_shift
+            # dropping width/height arguments in newer Forge Neo builds.
+            return call_engine_set_shift(self, ForgeDiffusionEngine, shift, width=width, height=height)
 
         def clear_references(self):
             super().clear_references()

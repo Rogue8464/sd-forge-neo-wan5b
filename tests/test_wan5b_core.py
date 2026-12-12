@@ -25,6 +25,7 @@ from wan5b_core.architecture import (
 from wan5b_core.engine import (
     WAN5B_MAX_TILED_LATENT_SIZE,
     WAN5B_MAX_TILED_OVERLAP,
+    call_engine_set_shift,
     configure_wan5b_vae_patcher,
 )
 from wan5b_core.i18n import (
@@ -180,6 +181,30 @@ class TestLatentFormatAndVAE48:
         assert captured["tile_x"] == WAN5B_MAX_TILED_LATENT_SIZE
         assert captured["tile_y"] == WAN5B_MAX_TILED_LATENT_SIZE
         assert captured["overlap"] == (2, WAN5B_MAX_TILED_OVERLAP, WAN5B_MAX_TILED_OVERLAP)
+
+    def test_call_engine_set_shift_compat_old_and_new_forge_neo(self):
+        new_calls = []
+
+        class NewForgeBase:
+            def set_shift(self, shift: float, width: int, height: int) -> float:
+                new_calls.append((shift, width, height))
+                return shift
+
+        old_calls = []
+
+        class OldForgeBase:
+            def set_shift(self, shift: float):
+                old_calls.append(shift)
+                return shift
+
+        new_engine = NewForgeBase()
+        assert call_engine_set_shift(new_engine, NewForgeBase, 5.0, width=768, height=512) == 5.0
+        assert call_engine_set_shift(new_engine, NewForgeBase, 5.0) == 5.0
+        assert new_calls == [(5.0, 768, 512), (5.0, 1280, 704)]
+
+        old_engine = OldForgeBase()
+        assert call_engine_set_shift(old_engine, OldForgeBase, 5.0, width=768, height=512) == 5.0
+        assert old_calls == [5.0]
 
 
 class TestUtilsAndTI2VConditioning:
